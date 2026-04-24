@@ -20,7 +20,10 @@
     "prepare": "husky"
   },
   "lint-staged": {
-    "src/**/*.{ts,tsx}": [
+    "src/**/*.{ts,tsx,js,jsx,mjs}": [
+      "eslint --fix"
+    ],
+    "*.{ts,tsx,mts,mjs}": [
       "eslint --fix"
     ]
   },
