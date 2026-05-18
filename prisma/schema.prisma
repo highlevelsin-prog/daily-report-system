@@ -1,0 +1,108 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ──────────────────────────────────────────
+// Enums
+// ──────────────────────────────────────────
+
+enum Role {
+  STAFF
+  PM_MASTER
+  PLANNING_MASTER
+}
+
+enum WorkLogType {
+  WORK
+  MEETING
+}
+
+enum ItemType {
+  DOING
+  PLAN
+}
+
+// ──────────────────────────────────────────
+// Models
+// ──────────────────────────────────────────
+
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String   @db.VarChar(100)
+  email        String   @unique @db.VarChar(255)
+  passwordHash String   @map("password_hash")
+  role         Role     @default(STAFF)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  dailyReports DailyReport[]
+  comments     Comment[]
+
+  @@map("users")
+}
+
+model DailyReport {
+  id         Int      @id @default(autoincrement())
+  userId     Int      @map("user_id")
+  reportDate DateTime @map("report_date") @db.Date
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  user        User         @relation(fields: [userId], references: [id])
+  workLogs    WorkLog[]
+  reportItems ReportItem[]
+
+  @@unique([userId, reportDate])
+  @@map("daily_reports")
+}
+
+model WorkLog {
+  id          Int         @id @default(autoincrement())
+  reportId    Int         @map("report_id")
+  type        WorkLogType
+  title       String      @db.VarChar(100)
+  description String?     @db.Text
+  startTime   String?     @map("start_time") @db.VarChar(5)
+  endTime     String?     @map("end_time") @db.VarChar(5)
+  sortOrder   Int         @map("sort_order")
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  report DailyReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@map("work_logs")
+}
+
+model ReportItem {
+  id        Int      @id @default(autoincrement())
+  reportId  Int      @map("report_id")
+  itemType  ItemType @map("item_type")
+  content   String   @db.VarChar(500)
+  sortOrder Int      @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  report   DailyReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  comments Comment[]
+
+  @@map("report_items")
+}
+
+model Comment {
+  id           Int      @id @default(autoincrement())
+  reportItemId Int      @map("report_item_id")
+  userId       Int      @map("user_id")
+  content      String   @db.VarChar(500)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  reportItem ReportItem @relation(fields: [reportItemId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id])
+
+  @@map("comments")
+}
